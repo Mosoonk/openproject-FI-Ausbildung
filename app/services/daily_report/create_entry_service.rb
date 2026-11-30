@@ -22,18 +22,18 @@ module DailyReport
       entry = build_entry(
         work_package:, entry_date:, entry_kind:, status_type:, yesterday_text:, today_text:, issue_text:, risks_text:
       )
-      if entry.entry_date.present? && entry.entry_date < 7.days.ago.to_date
+      if entry.entry_date.present? && entry.entry_date < user.today - 7
         entry.errors.add(:entry_date, :too_old)
         return ServiceResult.failure(result: entry, errors: entry.errors)
       end
 
-      ApplicationRecord.transaction do
+      audit_event = ApplicationRecord.transaction do
         entry.save!
         create_revision(entry)
         create_audit_event(entry)
       end
 
-      NotifyWatchersJob.perform_later(entry.id, user.id, "created")
+      NotifyWatchersJob.perform_later(audit_event.id)
 
       ServiceResult.success(result: entry)
     rescue ActiveRecord::RecordInvalid => e

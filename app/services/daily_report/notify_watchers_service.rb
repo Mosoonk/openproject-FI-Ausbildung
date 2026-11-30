@@ -2,9 +2,9 @@
 
 module DailyReport
   class NotifyWatchersService
-    def call(entry:, actor:, event:)
-      recipients(entry).where.not(id: actor.id).find_each do |recipient|
-        notify(recipient:, entry:, actor:, event:)
+    def call(audit_event:)
+      recipients(audit_event.work_package_entry).where.not(id: audit_event.actor_user_id).find_each do |recipient|
+        notify(recipient:, audit_event:)
       end
     end
 
@@ -31,21 +31,20 @@ module DailyReport
         )
     end
 
-    def notify(recipient:, entry:, actor:, event:)
+    def notify(recipient:, audit_event:) # rubocop:disable Metrics/AbcSize
       ApplicationRecord.transaction do
-        delivery = NotificationDelivery.create_or_find_by!(
-          work_package_entry: entry,
-          recipient:,
-          event:
-        )
+        delivery = NotificationDelivery.create_or_find_by!(audit_event:, recipient:) do |new_delivery|
+          new_delivery.work_package_entry = audit_event.work_package_entry
+          new_delivery.event = audit_event.event
+        end
 
         delivery.with_lock do
           next if delivery.notification_id.present?
 
-          result = Notifications::CreateService.new(user: actor).call(
+          result = Notifications::CreateService.new(user: audit_event.actor).call(
             recipient:,
-            actor:,
-            resource: entry.work_package,
+            actor: audit_event.actor,
+            resource: audit_event.work_package,
             reason: :daily_report
           )
           raise ActiveRecord::RecordInvalid, result.result unless result.success?

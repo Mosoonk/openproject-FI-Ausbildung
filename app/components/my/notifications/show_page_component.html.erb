@@ -68,6 +68,7 @@ See COPYRIGHT and LICENSE files for more details.
   end
 %>
 
+<% if update_sound_url %>
 <%=
   settings_primer_form_with(
     model: notification_sound_form_model,
@@ -87,6 +88,7 @@ See COPYRIGHT and LICENSE files for more details.
         label: t("my_account.notifications.sound.preview")
       }
     ) %>
+<% end %>
 
 <%= render(Primer::BaseComponent.new(tag: :div, classes: "op-admin-settings-form-wrapper")) do %>
   <%= render(Primer::Beta::Subhead.new(mt: 3)) do |component|

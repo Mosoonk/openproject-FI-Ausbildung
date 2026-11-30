@@ -24,12 +24,12 @@ module DailyReport
 
       entry.assign_attributes(lock_version:, deleted_at: Time.current, deleted_by: user)
 
-      ApplicationRecord.transaction do
+      audit_event = ApplicationRecord.transaction do
         entry.save!
         create_audit_event(entry, comment)
       end
 
-      NotifyWatchersJob.perform_later(entry.id, user.id, "deleted")
+      NotifyWatchersJob.perform_later(audit_event.id)
 
       ServiceResult.success(result: entry)
     rescue ActiveRecord::StaleObjectError

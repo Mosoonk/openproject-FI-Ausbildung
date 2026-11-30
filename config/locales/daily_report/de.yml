@@ -11,6 +11,8 @@ de:
     updated_by_user: "Bearbeitet von"
   activerecord:
     attributes:
+      work_package:
+        daily_report_entries: "Daily-Report-Einträge"
       daily_report/work_package_entry:
         entry_date: "Berichtsdatum"
         yesterday_text: "Gestern"
@@ -22,11 +24,15 @@ de:
         author_user: "Autor"
         updated_by_user: "Bearbeitet von"
     errors:
+      messages:
+        daily_report_entries_present: "Das Projekt enthält Daily-Report-Einträge. Sie gehören zum Ausbildungsnachweis und können nicht gelöscht werden."
       models:
         daily_report/work_package_entry:
           attributes:
             entry_date:
               too_old: "darf höchstens sieben Tage zurückliegen"
+            lock_version:
+              stale: "wurde zwischenzeitlich von jemand anderem geändert. Bitte neu laden und erneut versuchen."
   home_dashboard:
     title: "Ausbildungsübersicht"
     scope: "Arbeitspakete der ausgewählten Aufgabentypen in aktiven Projekten, die Sie sehen dürfen. Der Durchschnitt berücksichtigt Aufgaben mit einer Fortschrittsangabe."

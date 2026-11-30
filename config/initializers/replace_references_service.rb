@@ -38,6 +38,11 @@ Rails.application.reloader.to_prepare do
       "Comment" => :author_id,
       "CostEntry" => %i[logged_by_id user_id],
       "CostQuery" => :user_id,
+      # shortcut: deleting a second author of entries on one group work package and date hits
+      # the unique index; add conflict handling when that occurs.
+      "DailyReport::WorkPackageEntry" => %i[author_user_id updated_by_user_id deleted_by_user_id],
+      "DailyReport::WorkPackageEntryRevision" => :actor_user_id,
+      "DailyReport::AuditEvent" => %i[author_user_id actor_user_id],
       "::Doorkeeper::Application" => :owner_id,
       "Message" => :author_id,
       "News" => :author_id,

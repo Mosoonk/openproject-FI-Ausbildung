@@ -4,11 +4,8 @@ module DailyReport
   class NotifyWatchersJob < ApplicationJob
     queue_with_priority :notification
 
-    def perform(entry_id, actor_id, event)
-      entry = WorkPackageEntry.find(entry_id)
-      actor = User.find(actor_id)
-
-      NotifyWatchersService.new.call(entry:, actor:, event:)
+    def perform(audit_event_id)
+      NotifyWatchersService.new.call(audit_event: AuditEvent.find(audit_event_id))
     end
   end
 end

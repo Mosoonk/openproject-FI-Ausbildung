@@ -31,5 +31,17 @@
 module Projects
   class DeleteContract < ::DeleteContract
     delete_permission :admin
+
+    validate :no_daily_report_entries
+
+    private
+
+    def no_daily_report_entries
+      return unless DailyReport::WorkPackageEntry
+                      .joins(:work_package)
+                      .exists?(work_packages: { project_id: model.self_and_descendants.select(:id) })
+
+      errors.add :base, :daily_report_entries_present
+    end
   end
 end

@@ -6,15 +6,19 @@ module DailyReport
       @user = user
     end
 
-    def call(entry:, lock_version:)
+    def call(entry:, lock_version:) # rubocop:disable Metrics/AbcSize
       return ServiceResult.failure(errors: { base: :error_unauthorized }) unless policy(entry).delete?
 
-      entry.update!(lock_version:, deleted_at: nil, deleted_by: nil)
-      entry.audit_events.create!(work_package: entry.work_package, author: entry.author, actor: user, event: "restored")
+      ApplicationRecord.transaction do
+        entry.update!(lock_version:, deleted_at: nil, deleted_by: nil)
+        entry.audit_events.create!(work_package: entry.work_package, author: entry.author, actor: user, event: "restored")
+      end
       ServiceResult.success(result: entry)
-    rescue ActiveRecord::StaleObjectError, ActiveRecord::RecordInvalid => e
-      record = e.respond_to?(:record) ? e.record : entry
-      ServiceResult.failure(result: record, errors: record.errors)
+    rescue ActiveRecord::StaleObjectError
+      entry.errors.add(:lock_version, :stale)
+      ServiceResult.failure(result: entry, errors: entry.errors)
+    rescue ActiveRecord::RecordInvalid => e
+      ServiceResult.failure(result: e.record, errors: e.record.errors)
     end
 
     private

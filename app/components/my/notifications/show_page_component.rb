@@ -47,10 +47,10 @@ module My
                      update_participating_url:,
                      update_non_participating_url:,
                      update_date_alerts_url:,
-                     update_sound_url:,
                      new_project_settings_url:,
                      edit_project_settings_url:,
-                     project_setting_url:)
+                     project_setting_url:,
+                     update_sound_url: nil)
         super
 
         @user = user

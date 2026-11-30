@@ -48,6 +48,15 @@ RSpec.describe "Daily Report entries", :skip_csrf, type: :rails_request do
       expect(response.parsed_body.dig("errors", "entry_date")).to be_present
     end
 
+    it "accepts today's entry right after local midnight while the server is still on yesterday",
+       with_settings: { user_default_timezone: "Europe/Berlin" } do
+      travel_to Time.utc(2026, 11, 30, 23, 30) do
+        post work_package_daily_report_entries_path(work_package), params: create_params(entry_date: "2026-12-01")
+      end
+
+      expect(response).to have_http_status(:created)
+    end
+
     it "requires problems and risks for a report entry" do
       params = create_params(entry_date: Date.current)
       params[:daily_report_entry][:issue_text] = ""
@@ -192,6 +201,31 @@ RSpec.describe "Daily Report entries", :skip_csrf, type: :rails_request do
       expect(response).to have_http_status(:no_content)
       expect(own_entry.reload.deleted_at).to be_present
       expect(own_entry.audit_events.last.event).to eq("deleted")
+    end
+  end
+
+  describe "POST /work_packages/:work_package_id/daily_report_entries/:id/restore" do
+    let(:admin) { create(:admin) }
+
+    before do
+      own_entry.update!(deleted_at: Time.current, deleted_by: admin)
+      login_as(admin)
+    end
+
+    it "restores a deleted entry and records the audit event" do
+      post restore_work_package_daily_report_entry_path(work_package, own_entry), params: { lock_version: 1 }
+
+      expect(response).to have_http_status(:ok)
+      expect(own_entry.reload.deleted_at).to be_nil
+      expect(own_entry.audit_events.last).to have_attributes(event: "restored", actor: admin)
+    end
+
+    it "rejects a stale lock version without restoring" do
+      post restore_work_package_daily_report_entry_path(work_package, own_entry), params: { lock_version: 0 }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.parsed_body.dig("errors", "lock_version")).to be_present
+      expect(own_entry.reload.deleted_at).to be_present
     end
   end
 

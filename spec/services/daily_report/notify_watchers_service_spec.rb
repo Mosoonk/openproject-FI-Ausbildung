@@ -25,6 +25,10 @@ RSpec.describe DailyReport::NotifyWatchersService, type: :model do
     create(:notification_setting, user: watcher_user, project:, watched: true)
   end
 
+  def audit_event(event)
+    entry.audit_events.create!(work_package:, author: actor, actor:, event:)
+  end
+
   def set_daily_report_preference(user, value, project: nil)
     NotificationSetting.find_or_initialize_by(user:, project:).update!(daily_report: value)
   end
@@ -33,8 +37,9 @@ RSpec.describe DailyReport::NotifyWatchersService, type: :model do
     service = described_class.new
 
     expect do
-      service.call(entry:, actor:, event: "created")
-      service.call(entry:, actor:, event: "created")
+      created = audit_event("created")
+      service.call(audit_event: created)
+      service.call(audit_event: created)
     end.to change(Notification, :count).by(1)
       .and change(DailyReport::NotificationDelivery, :count).by(1)
 
@@ -43,11 +48,20 @@ RSpec.describe DailyReport::NotifyWatchersService, type: :model do
     expect(notification.journal_id).to be_nil
   end
 
+  it "notifies again for every later correction of the same entry" do
+    service = described_class.new
+
+    expect do
+      service.call(audit_event: audit_event("corrected"))
+      service.call(audit_event: audit_event("corrected"))
+    end.to change(Notification.where(recipient: watcher_user), :count).by(2)
+  end
+
   it "excludes the actor even when the actor watches the Work Package" do
     create(:watcher, watchable: work_package, user: actor)
     create(:notification_setting, user: actor, project:, watched: true)
 
-    described_class.new.call(entry:, actor:, event: "created")
+    described_class.new.call(audit_event: audit_event("created"))
 
     expect(Notification.where(recipient: actor)).to be_empty
   end
@@ -56,7 +70,7 @@ RSpec.describe DailyReport::NotifyWatchersService, type: :model do
     NotificationSetting.where(user: watcher_user, project:).update_all(watched: false)
 
     expect do
-      described_class.new.call(entry:, actor:, event: "created")
+      described_class.new.call(audit_event: audit_event("created"))
     end.not_to change(Notification, :count)
   end
 
@@ -64,7 +78,7 @@ RSpec.describe DailyReport::NotifyWatchersService, type: :model do
     subscriber = create(:user, member_with_permissions: { project => %i[view_work_packages] })
     set_daily_report_preference(subscriber, true)
 
-    described_class.new.call(entry:, actor:, event: "created")
+    described_class.new.call(audit_event: audit_event("created"))
 
     expect(Notification.where(recipient: subscriber)).to contain_exactly(
       have_attributes(actor:, resource: work_package, reason: "daily_report")
@@ -75,7 +89,7 @@ RSpec.describe DailyReport::NotifyWatchersService, type: :model do
     subscriber = create(:user, member_with_permissions: { project => %i[view_work_packages] })
     set_daily_report_preference(subscriber, true)
 
-    described_class.new.call(entry:, actor:, event: "created")
+    described_class.new.call(audit_event: audit_event("created"))
 
     expect(Notification.where(resource: work_package).pluck(:recipient_id))
       .to contain_exactly(watcher_user.id, subscriber.id)
@@ -86,7 +100,7 @@ RSpec.describe DailyReport::NotifyWatchersService, type: :model do
     set_daily_report_preference(subscriber, true)
     set_daily_report_preference(subscriber, false, project:)
 
-    described_class.new.call(entry:, actor:, event: "created")
+    described_class.new.call(audit_event: audit_event("created"))
 
     expect(Notification.where(recipient: subscriber)).to be_empty
   end
@@ -95,7 +109,7 @@ RSpec.describe DailyReport::NotifyWatchersService, type: :model do
     subscriber = create(:user)
     set_daily_report_preference(subscriber, true)
 
-    described_class.new.call(entry:, actor:, event: "created")
+    described_class.new.call(audit_event: audit_event("created"))
 
     expect(Notification.where(recipient: subscriber)).to be_empty
   end

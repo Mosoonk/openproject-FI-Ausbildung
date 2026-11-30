@@ -18,7 +18,7 @@ class WorkPackages::DailyReportEntriesController < ApplicationController
   before_action :find_entry, only: %i[update destroy restore]
 
   def index
-    entries = accessible_entries.includes(revisions: :actor).order(entry_date: :desc)
+    entries = accessible_entries.includes(:author, revisions: :actor).order(entry_date: :desc)
 
     render json: entries.map { |entry| represent(entry) }
   end
@@ -117,7 +117,7 @@ class WorkPackages::DailyReportEntriesController < ApplicationController
   def accessible_entries(include_deleted: false)
     scope = DailyReport::WorkPackageEntry.where(work_package: @work_package)
     scope = scope.active unless include_deleted
-    return scope if DailyReport::EntryPolicy.new(user: current_user, work_package: @work_package).correct?
+    return scope if permissions[:can_correct]
 
     scope.where(author: current_user)
   end
@@ -129,16 +129,22 @@ class WorkPackages::DailyReportEntriesController < ApplicationController
     ).merge(
       api_relationships(entry),
       correction_history: correction_history(entry),
-      can_correct: DailyReport::EntryPolicy.new(user: current_user, work_package: @work_package).correct?,
-      can_delete: DailyReport::EntryPolicy.new(user: current_user, work_package: @work_package).delete?
+      **permissions
     )
+  end
+
+  def permissions
+    @permissions ||= begin
+      policy = DailyReport::EntryPolicy.new(user: current_user, work_package: @work_package)
+      { can_correct: policy.correct?, can_delete: policy.delete? }
+    end
   end
 
   def api_relationships(entry)
     {
       author: { id: entry.author.id, name: entry.author.name },
-      work_package: { id: entry.work_package.id, subject: entry.work_package.subject },
-      project: { id: entry.work_package.project.id, name: entry.work_package.project.name }
+      work_package: { id: @work_package.id, subject: @work_package.subject },
+      project: { id: @work_package.project.id, name: @work_package.project.name }
     }
   end
 
