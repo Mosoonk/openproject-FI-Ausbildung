@@ -6,7 +6,7 @@ Report на сервер Fedora `172.17.44.49` и восстанавливает
 Используемый образ:
 
 ```text
-ghcr.io/mosoonk/openproject-fi-ausbildung:17.9.8-dr.1
+ghcr.io/mosoonk/openproject-fi-ausbildung:18.0.0-dr.1
 ```
 
 Backup `backup_file_name.zip` содержит только
@@ -129,7 +129,7 @@ POSTGRES_PASSWORD="$(openssl rand -hex 32)"
 SECRET_KEY_BASE="$(openssl rand -hex 64)"
 
 cat > .env <<EOF
-OPENPROJECT_IMAGE=ghcr.io/mosoonk/openproject-fi-ausbildung:17.9.8-dr.1
+OPENPROJECT_IMAGE=ghcr.io/mosoonk/openproject-fi-ausbildung:18.0.0-dr.1
 OPENPROJECT_HOST__NAME=172.17.44.49:8080
 BIND_IP=172.17.44.49
 HTTP_PORT=8080
@@ -161,7 +161,7 @@ sudo docker compose --env-file .env pull
 
 ```bash
 sudo docker image inspect \
-  ghcr.io/mosoonk/openproject-fi-ausbildung:17.9.8-dr.1 \
+  ghcr.io/mosoonk/openproject-fi-ausbildung:18.0.0-dr.1 \
   --format '{{index .RepoDigests 0}}'
 ```
 

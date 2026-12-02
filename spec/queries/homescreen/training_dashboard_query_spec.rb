@@ -117,7 +117,7 @@ RSpec.describe Homescreen::TrainingDashboardQuery do
       participant = create_participant
       create_task(assigned_to: participant, status: create(:closed_status, name: "Open but closed"))
       create_task(assigned_to: participant, type: other_type)
-      create_task(assigned_to: participant, status: create(:status, name: "Done but open", is_closed: false))
+      create_task(assigned_to: participant, status: create(:status, name: "Done but open", category: nil))
 
       expect(dashboard.participants_without_tasks).to be_empty
     end

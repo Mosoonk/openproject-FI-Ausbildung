@@ -18,7 +18,8 @@
       <a
         class="op-ian-item--work-package-id-link spot-link"
         [class.spot-link_inactive]="isMobile()"
-        [attr.title]="workPackage.subject"
+        opTooltip
+        [description]="workPackage.subject"
         [textContent]="workPackage.formattedId"
         [attr.href]="pathHelper.workPackagePath(workPackage.displayId)"
         (click)="onLinkClick($event)"
@@ -82,7 +83,7 @@
     <span class="op-ian-item--daily-report-label">Daily Report</span>
   }
   <span
-    [ngClass]="'op-ian-item--work-package-type __hl_inline_type_' + workPackage.type.id"
+    [ngClass]="'op-ian-item--work-package-type ' + typeHighlightingClass(workPackage)"
     [textContent]="workPackage.type.name">
   </span>
   <span

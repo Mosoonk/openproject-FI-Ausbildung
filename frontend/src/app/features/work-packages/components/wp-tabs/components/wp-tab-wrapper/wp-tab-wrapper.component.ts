@@ -20,13 +20,11 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with this program; if not, write to the Free Software
-// Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
 //
 // See COPYRIGHT and LICENSE files for more details.
 //++
 
-import { UIRouterGlobals } from '@uirouter/core';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -55,7 +53,6 @@ import { WorkPackageResource } from 'core-app/features/hal/resources/work-packag
 })
 export class WpTabWrapperComponent implements OnChanges, OnInit {
   readonly I18n = inject(I18nService);
-  readonly uiRouterGlobals = inject(UIRouterGlobals);
   readonly apiV3Service = inject(ApiV3Service);
   readonly wpTabsService = inject(WorkPackageTabsService);
 
@@ -70,8 +67,6 @@ export class WpTabWrapperComponent implements OnChanges, OnInit {
   }>;
 
   ngOnInit() {
-    this.workPackageId ??= this.uiRouterGlobals.params.workPackageId as string;
-
     this.loadWorkPackage();
   }
 
@@ -97,8 +92,6 @@ export class WpTabWrapperComponent implements OnChanges, OnInit {
   }
 
   findTab(workPackage:WorkPackageResource):WpTabDefinition | undefined {
-    this.tabIdentifier ??= this.uiRouterGlobals.params.tabIdentifier as string;
-
     return this.wpTabsService.getTab(this.tabIdentifier, workPackage);
   }
 }

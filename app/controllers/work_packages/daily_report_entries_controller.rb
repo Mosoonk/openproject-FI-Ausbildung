@@ -12,7 +12,7 @@
 
 class WorkPackages::DailyReportEntriesController < ApplicationController
   authorization_checked! :index, :create, :update, :destroy, :restore
-  accept_key_auth :index
+  accept_api_key_auth :index
 
   before_action :find_work_package
   before_action :find_entry, only: %i[update destroy restore]

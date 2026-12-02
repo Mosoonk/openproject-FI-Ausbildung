@@ -22,8 +22,7 @@
 # GNU General Public License for more details.
 #
 # You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software
-# Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+# along with this program. If not, see <https://www.gnu.org/licenses/>.
 #
 # See COPYRIGHT and LICENSE files for more details.
 #++
@@ -36,14 +35,15 @@ Rails.application.reloader.to_prepare do
       "Budget" => :author_id,
       "Changeset" => :user_id,
       "Comment" => :author_id,
-      "CostEntry" => %i[logged_by_id user_id],
-      "CostQuery" => :user_id,
       # shortcut: deleting a second author of entries on one group work package and date hits
       # the unique index; add conflict handling when that occurs.
       "DailyReport::WorkPackageEntry" => %i[author_user_id updated_by_user_id deleted_by_user_id],
       "DailyReport::WorkPackageEntryRevision" => :actor_user_id,
       "DailyReport::AuditEvent" => %i[author_user_id actor_user_id],
+      "PersistedQuery" => :principal_id,
+      "PersistedView" => :principal_id,
       "::Doorkeeper::Application" => :owner_id,
+      "Label" => :author_id,
       "Message" => :author_id,
       "News" => :author_id,
       "::Notification" => :actor_id,

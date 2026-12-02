@@ -102,7 +102,7 @@ module Homescreen
     end
 
     def open_tasks
-      tasks.where(statuses: { is_closed: false })
+      tasks.with_status_open
     end
 
     def overdue_tasks
