@@ -11,6 +11,13 @@ de:
     updated_by_user: "Bearbeitet von"
   activerecord:
     attributes:
+      user_preference:
+        header_home_blocks: "Startseite"
+        hidden_home_blocks: "Diese Blöcke auf der Startseite ausblenden"
+        button_update_home_blocks: "Startseite aktualisieren"
+        interface_font: "Schriftart der Oberfläche"
+        work_package_description_font: "Schriftart der Arbeitspaketbeschreibung"
+        font_caption: "Wird nur verwendet, wenn die Schriftart auf Ihrem Gerät installiert ist."
       work_package:
         daily_report_entries: "Daily-Report-Einträge"
       daily_report/work_package_entry:
@@ -35,15 +42,27 @@ de:
               stale: "wurde zwischenzeitlich von jemand anderem geändert. Bitte neu laden und erneut versuchen."
   home_dashboard:
     title: "Ausbildungsübersicht"
-    scope: "Arbeitspakete der ausgewählten Aufgabentypen in aktiven Projekten, die Sie sehen dürfen. Der Durchschnitt berücksichtigt Aufgaben mit einer Fortschrittsangabe."
     configure_types: "Aufgabentypen konfigurieren"
     task_types_help: "Ausgewählte Typen zählen in allen Dashboard-Blöcken als Aufgaben. Diese gemeinsame Einstellung kann von Ausbildern und Administratoren geändert werden. Anfangs sind Aufgabe und Project ausgewählt; neue Typen werden nicht automatisch ausgewählt. Ohne Auswahl zählen keine Arbeitspakete als Aufgaben."
     invalid_types: "Mindestens ein ausgewählter Typ existiert nicht mehr. Bitte prüfen Sie die Auswahl."
-    metrics:
-      tasks: "Aufgaben"
-      progress: "Durchschnittlicher Fortschritt"
-      overdue: "Überfällig"
-      due_soon: "Fällig innerhalb von 7 Tagen"
+    status_table: "Arbeitspakete nach Status"
+    newest_status_first: "Neuesten Status zuerst anzeigen"
+    oldest_status_first: "Ältesten Status zuerst anzeigen"
+    no_statuses: "Keine Status ausgewählt. Wählen Sie diese unter Aufgabentypen konfigurieren aus."
+    statuses_help: "Jede Tabelle der Startseite zeigt Arbeitspakete der ausgewählten Aufgabentypen mit den hier gewählten Status."
+    invalid_statuses: "Mindestens ein ausgewählter Status existiert nicht mehr. Bitte prüfen Sie die Auswahl."
+    default_font: "Standard"
+    view_all_work_packages:
+      one: "1 Arbeitspaket öffnen"
+      other: "Alle %{count} Arbeitspakete öffnen"
+    blocks:
+      welcome: "Willkommen bei OpenProject!"
+      favorite_projects: "Favorisierte Projekte"
+      new_features: "Neue Funktionen"
+      meetings: "Meine Besprechungen"
+      news: "News"
+      community: "OpenProject-Community"
+      upsell: "Enterprise-Tarife"
     deadlines: "Termine und Warnungen"
     no_deadlines: "In dieser Ansicht wurden keine Teilnehmer mit überfälligen offenen Aufgaben gefunden."
     days_overdue:
@@ -60,3 +79,5 @@ de:
       one: "1 Teilnehmer"
       other: "%{count} Teilnehmer"
   setting_training_dashboard_task_type_ids: "Arbeitspakettypen, die als Aufgaben zählen"
+  setting_training_dashboard_first_table_status_ids: "Status in der ersten Tabelle"
+  setting_training_dashboard_second_table_status_ids: "Status in der zweiten Tabelle"

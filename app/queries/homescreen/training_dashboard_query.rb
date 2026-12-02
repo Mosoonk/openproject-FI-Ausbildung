@@ -12,6 +12,32 @@
 
 module Homescreen
   class TrainingDashboardQuery
+    STATUS_SETTINGS = %i[
+      training_dashboard_first_table_status_ids
+      training_dashboard_second_table_status_ids
+    ].freeze
+    STATUS_TABLE_LIMIT = 20
+    # shortcut: a status change merged into an aggregated journal gets that journal's start time,
+    # record status changes separately if minute precision matters
+    STATUS_SINCE_JOIN = <<~SQL.squish.freeze
+      LEFT JOIN LATERAL (
+        SELECT MIN(journals.created_at) AS since
+        FROM journals
+        WHERE journals.journable_type = 'WorkPackage'
+          AND journals.journable_id = work_packages.id
+          AND journals.version > COALESCE((
+            SELECT MAX(previous.version)
+            FROM journals previous
+            INNER JOIN work_package_journals data ON data.id = previous.data_id
+            WHERE previous.journable_type = 'WorkPackage'
+              AND previous.data_type = 'Journal::WorkPackageJournal'
+              AND previous.journable_id = work_packages.id
+              AND data.status_id != work_packages.status_id
+          ), 0)
+      ) current_status ON TRUE
+    SQL
+    StatusTable = Data.define(:status_ids, :count, :work_packages)
+
     attr_reader :today
 
     def self.allowed?(user)
@@ -22,18 +48,34 @@ module Homescreen
       Type.order(:position, :id)
     end
 
-    def initialize(user:, today: Date.current)
-      @user = user
-      @today = today
+    def self.available_statuses
+      Status.order(:position, :id)
     end
 
-    def metrics
-      @metrics ||= {
-        tasks: tasks.count,
-        progress: tasks.average(progress_column)&.round,
-        overdue: open_tasks.where(due_date: ...today).count,
-        due_soon: open_tasks.where(due_date: today..(today + 7)).count
-      }
+    def initialize(user:, today: Date.current, oldest_status_first: [])
+      @user = user
+      @today = today
+      @oldest_status_first = oldest_status_first
+    end
+
+    def status_tables
+      @status_tables ||= STATUS_SETTINGS.map.with_index(1) do |setting, number|
+        status_ids = Status.where(id: Setting[setting]).pluck(:id).map(&:to_s)
+        scope = tasks.where(status_id: status_ids)
+
+        StatusTable.new(
+          status_ids:,
+          count: scope.count,
+          work_packages: ordered_by_status_date(scope, number)
+        )
+      end
+    end
+
+    def status_query_props(status_ids)
+      { c: %w[id project type subject status assignee dueDate],
+        t: "updatedAt:desc",
+        f: [{ "n" => "type", "o" => "=", "v" => task_type_ids },
+            { "n" => "status", "o" => "=", "v" => status_ids }] }
     end
 
     def deadlines
@@ -87,7 +129,17 @@ module Homescreen
 
     private
 
-    attr_reader :user
+    attr_reader :user, :oldest_status_first
+
+    def ordered_by_status_date(scope, number)
+      scope.preload(:status, :assigned_to).joins(STATUS_SINCE_JOIN)
+        .order(status_since_order(number), id: :desc).limit(STATUS_TABLE_LIMIT).to_a
+    end
+
+    def status_since_order(number)
+      status_since = Arel.sql("COALESCE(current_status.since, work_packages.created_at)")
+      oldest_status_first.include?(number) ? status_since.asc : status_since.desc
+    end
 
     def visible_work_packages
       return WorkPackage.none unless self.class.allowed?(user)
@@ -107,14 +159,6 @@ module Homescreen
 
     def overdue_tasks
       open_tasks.where(due_date: ...today)
-    end
-
-    def progress_column
-      if WorkPackage.status_based_mode?
-        Arel.sql("COALESCE(statuses.default_done_ratio, work_packages.done_ratio)")
-      else
-        :done_ratio
-      end
     end
 
     def task_type_ids

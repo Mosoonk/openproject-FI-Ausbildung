@@ -25,11 +25,12 @@ models under the current user's authorization.
 - All widgets use the selected types, including parent work packages and
   milestones when their types are selected. `Project` can be deselected.
   The previous exclusion setting is superseded by this explicit selection.
-- The task count includes open and closed tasks. Average progress is the rounded
-  arithmetic mean of known percentages, respecting OpenProject's field-based or
-  status-based progress setting. Unknown progress is displayed as an em dash.
-- The upcoming metric includes open tasks due today through seven calendar days
-  from today, inclusive. Overdue means an open status and a finish date strictly
+- Two tables replace the former metrics. Each shows 20 rows, ordered by when the
+  current status was set (newest first, switchable per table), of the
+  selected-type work packages, open or closed, whose status is selected for that
+  table under **Configure task types**, and links to the full native list.
+  No statuses are selected initially.
+- Overdue means an open status and a finish date strictly
   before today. Closed tasks and undated tasks never generate warnings.
 - Warnings contain one row per visible participant with directly assigned overdue
   tasks. SQL groups by assignee and selects the earliest finish date. Rows show

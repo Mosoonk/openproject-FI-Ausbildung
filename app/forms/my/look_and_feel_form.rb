@@ -62,6 +62,20 @@ class My::LookAndFeelForm < ApplicationForm
                         caption: attribute_name(:increase_contrast_caption)
       end
 
+      %i[interface_font work_package_description_font].each do |name|
+        fg.select_list(
+          name:,
+          label: attribute_name(name),
+          caption: attribute_name(:font_caption),
+          include_blank: helpers.t("home_dashboard.default_font"),
+          input_width: :small
+        ) do |select|
+          UserPreference::FONTS.each do |value, stack|
+            select.option(value:, label: stack.split(",").first.delete('"'))
+          end
+        end
+      end
+
       fg.select_list(
         name: :comments_sorting,
         label: attribute_name(:comments_sorting),

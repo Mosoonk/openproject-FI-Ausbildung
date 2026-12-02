@@ -29,6 +29,21 @@
                   "type": "string",
                   "enum": ["light", "dark", "sync_with_os"]
                 },
+                "interface_font": {
+                  "type": ["string", "null"],
+                  "enum": [null, "arial", "verdana", "tahoma", "trebuchet", "georgia", "times", "courier"]
+                },
+                "work_package_description_font": {
+                  "type": ["string", "null"],
+                  "enum": [null, "arial", "verdana", "tahoma", "trebuchet", "georgia", "times", "courier"]
+                },
+                "hidden_home_blocks": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["welcome", "favorite_projects", "new_features", "meetings", "news", "community", "upsell"]
+                  }
+                },
                 "increase_theme_contrast": {
                   "type": "boolean"
                 },

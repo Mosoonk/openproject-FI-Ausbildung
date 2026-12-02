@@ -31,75 +31,58 @@ RSpec.describe Homescreen::TrainingDashboardQuery do
 
   before { Setting.training_dashboard_task_type_ids = [task_type.id.to_s, project_type.id.to_s] }
 
-  describe "metrics", with_settings: { work_package_done_ratio: "field" } do
-    it "counts selected tasks and known progress, including today and the seventh day in upcoming dates" do
-      create_task(due_date: today - 1, done_ratio: 20)
-      create_task(due_date: today, done_ratio: 40)
-      create_task(due_date: today + 7, done_ratio: nil)
-      create_task(due_date: today + 8, done_ratio: 80)
-      create_task(due_date: today - 2, done_ratio: 100, status: create(:closed_status))
-      create_task(type: other_type, due_date: today - 3, done_ratio: 100)
+  describe "status tables" do
+    shared_let(:first_status) { create(:status, name: "First") }
+    shared_let(:second_status) { create(:closed_status, name: "Second") }
 
-      expect(dashboard.metrics).to eq(tasks: 5, progress: 60, overdue: 1, due_soon: 2)
+    before do
+      Setting.training_dashboard_first_table_status_ids = [first_status.id.to_s]
+      Setting.training_dashboard_second_table_status_ids = [second_status.id.to_s]
     end
 
-    it "counts selected parent and Project work packages" do
-      parent = create_task(type: project_type)
-      create_task(parent:)
+    it "lists only visible selected-type work packages of each table's statuses" do
+      first = create_task(status: first_status)
+      second = create_task(status: second_status, type: project_type)
+      create_task(status: first_status, type: other_type)
+      create_task(status: create(:status))
+      create_task(status: first_status, project: create(:project, public: false))
+      archived = create(:project, public: true)
+      create_task(status: first_status, project: archived)
+      archived.update_column(:active, false)
 
-      expect(dashboard.metrics[:tasks]).to eq(2)
+      expect(dashboard.status_tables.map(&:work_packages)).to eq([[first], [second]])
+      expect(dashboard.status_tables.map(&:count)).to eq([1, 1])
     end
 
-    it "allows milestones to be selected and Project types to be deselected" do
-      milestone_type = create(:type_milestone)
-      create_task(type: project_type)
-      create_task(type: milestone_type)
-      Setting.training_dashboard_task_type_ids = [milestone_type.id.to_s]
+    it "orders by when the current status was set, ignoring later changes and earlier stays in it" do
+      older = create_task(status: first_status, journals: {
+                            5.days.ago => { status_id: first_status.id },
+                            1.day.ago => { status_id: first_status.id, subject: "Changed later" }
+                          })
+      returned = create_task(status: first_status, journals: {
+                               9.days.ago => { status_id: first_status.id },
+                               8.days.ago => { status_id: second_status.id },
+                               2.days.ago => { status_id: first_status.id }
+                             })
 
-      expect(dashboard.metrics[:tasks]).to eq(1)
+      expect(dashboard.status_tables.first.work_packages).to eq([returned, older])
+      reversed = described_class.new(user:, oldest_status_first: [1])
+      expect(reversed.status_tables.first.work_packages).to eq([older, returned])
     end
 
-    it "excludes inaccessible and archived projects" do
-      hidden_project = create(:project, public: false)
-      archived_project = create(:project, public: true)
-      create_task(project: hidden_project, done_ratio: 100, due_date: today - 1)
-      create_task(project: archived_project, done_ratio: 100, due_date: today - 1)
-      archived_project.update_column(:active, false)
-      create_task(done_ratio: 20)
+    it "caps the rows but counts everything" do
+      stub_const("#{described_class}::STATUS_TABLE_LIMIT", 1)
+      2.times { create_task(status: first_status) }
 
-      expect(dashboard.metrics).to eq(tasks: 1, progress: 20, overdue: 0, due_soon: 0)
-      expect(dashboard.overdue_items_count).to be_zero
+      expect(dashboard.status_tables.first).to have_attributes(count: 2, work_packages: have_attributes(size: 1))
     end
 
-    it "leaves unknown progress blank" do
-      create_task(done_ratio: nil)
+    it "shows nothing when no status is selected" do
+      Setting.training_dashboard_first_table_status_ids = []
+      create_task(status: first_status)
 
-      expect(dashboard.metrics[:progress]).to be_nil
+      expect(dashboard.status_tables.first).to have_attributes(count: 0, work_packages: [], status_ids: [])
     end
-
-    it "handles no selected types without falling back to defaults" do
-      participant = create_participant
-      create_task(assigned_to: participant, due_date: today - 1)
-      Setting.training_dashboard_task_type_ids = []
-
-      expect(dashboard.metrics).to eq(tasks: 0, progress: nil, overdue: 0, due_soon: 0)
-      expect(dashboard.deadlines).to be_empty
-      expect(dashboard.participants_without_tasks).to eq([participant])
-    end
-
-    it "keeps selecting types by ID after they are renamed" do
-      create_task(done_ratio: 20)
-      task_type.update!(name: "Renamed task")
-
-      expect(dashboard.metrics[:tasks]).to eq(1)
-    end
-  end
-
-  it "uses native status-based progress", with_settings: { work_package_done_ratio: "status" } do
-    work_package = create_task(status: create(:status, default_done_ratio: 70))
-    work_package.update_column(:done_ratio, 10)
-
-    expect(dashboard.metrics[:progress]).to eq(70)
   end
 
   describe "participants without open tasks" do
@@ -197,7 +180,7 @@ RSpec.describe Homescreen::TrainingDashboardQuery do
     it "uses a bounded query count to load names and dates for many participants" do
       10.times { create_task(assigned_to: create_participant, due_date: today - 1) }
       dashboard.participant_field_available?
-      dashboard.metrics
+      dashboard.overdue_items_count
 
       expect do
         dashboard.deadlines.each { |participant| [participant.name, participant.earliest_due_date] }
@@ -234,7 +217,8 @@ RSpec.describe Homescreen::TrainingDashboardQuery do
       create_task
 
       expect(described_class.allowed?(admin)).to be true
-      expect(described_class.new(user: admin).metrics[:tasks]).to eq(1)
+      Setting.training_dashboard_first_table_status_ids = [WorkPackage.last.status_id.to_s]
+      expect(described_class.new(user: admin).status_tables.first.count).to eq(1)
     end
 
     it "returns no data to ordinary participants" do
@@ -243,7 +227,8 @@ RSpec.describe Homescreen::TrainingDashboardQuery do
       restricted = described_class.new(user: participant)
 
       expect(described_class.allowed?(participant)).to be false
-      expect(restricted.metrics[:tasks]).to eq(0)
+      Setting.training_dashboard_first_table_status_ids = [WorkPackage.last.status_id.to_s]
+      expect(restricted.status_tables.first.count).to eq(0)
       expect(restricted.deadlines).to be_empty
       expect(restricted.participants_without_tasks).to be_empty
     end

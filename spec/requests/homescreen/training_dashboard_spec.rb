@@ -36,15 +36,21 @@ RSpec.describe "Training dashboard on the home page", type: :rails_request do
     before { login_as(user) }
 
     it "renders native widgets and links to participant history with only an assignee filter" do
-      create(:work_package, project:, type: task_type, assigned_to: participant, status: create(:closed_status))
-      participant
+      status = create(:closed_status)
+      Setting.training_dashboard_first_table_status_ids = [status.id.to_s]
+      work_package = create(:work_package, project:, type: task_type, assigned_to: participant, status:)
 
       get home_path
 
       expect(response).to have_http_status(:ok)
       rendered = Capybara.string(response.body)
-      expect(rendered).to have_css("#training-overview-box.widget-box_full-width")
-      expect(rendered).to have_css("[data-test-selector='training-metric-tasks']", text: "1")
+      table = rendered.find("div", id: "training-status-table-1-box")
+      expect(table).to have_link(work_package.subject)
+      get table.find_link("Show oldest status first")[:href]
+      expect(page.find("div", id: "training-status-table-1-box")).to have_link("Show newest status first", href: home_path)
+      expect(query_props(table.find_link("Open 1 work package")).fetch("f"))
+        .to include({ "n" => "status", "o" => "=", "v" => [status.id.to_s] })
+      expect(rendered.find("div", id: "training-status-table-2-box")).to have_text("No statuses selected")
       link = rendered.find("div", id: "training-unassigned-participants-box").find_link(participant.name)
       expect(query_props(link).fetch("f")).to eq(
         [{ "n" => "assignee", "o" => "=", "v" => [participant.id.to_s] }]
@@ -100,7 +106,7 @@ RSpec.describe "Training dashboard on the home page", type: :rails_request do
 
       get home_path
 
-      expect(response.body).to include("Ausbildungsübersicht", "1 Tag überfällig", "Teilnehmer ohne offene Aufgaben")
+      expect(response.body).to include("Arbeitspakete nach Status", "1 Tag überfällig", "Teilnehmer ohne offene Aufgaben")
       expect(response.body).not_to include("translation missing")
     end
 
@@ -121,7 +127,7 @@ RSpec.describe "Training dashboard on the home page", type: :rails_request do
     get home_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include('id="training-overview-box"')
+    expect(response.body).to include('id="training-status-table-1-box"')
   end
 
   it "does not render or query the dashboard for an ordinary participant" do
@@ -133,7 +139,7 @@ RSpec.describe "Training dashboard on the home page", type: :rails_request do
     expect(response).to have_http_status(:ok)
     expect(Homescreen::TrainingDashboardQuery).not_to have_received(:new)
     expect(response.body).not_to include(
-      'id="training-overview-box"',
+      'id="training-status-table-1-box"',
       'id="training-deadlines-box"',
       'id="training-unassigned-participants-box"'
     )
@@ -143,7 +149,7 @@ RSpec.describe "Training dashboard on the home page", type: :rails_request do
     get home_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).not_to include('id="training-overview-box"')
+    expect(response.body).not_to include('id="training-status-table-1-box"')
   end
 
   def query_props(link)

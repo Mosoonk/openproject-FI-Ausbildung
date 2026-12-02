@@ -40,6 +40,18 @@ class UserPreference < ApplicationRecord
   COLOR_MODES = %i[light dark].freeze
   THEMES = (COLOR_MODES + %i[sync_with_os]).freeze
 
+  HIDEABLE_HOME_BLOCKS = %w[welcome favorite_projects new_features meetings news community upsell].freeze
+
+  FONTS = {
+    "arial" => "Arial, Helvetica, sans-serif",
+    "verdana" => "Verdana, Geneva, sans-serif",
+    "tahoma" => "Tahoma, Geneva, sans-serif",
+    "trebuchet" => '"Trebuchet MS", Helvetica, sans-serif',
+    "georgia" => "Georgia, serif",
+    "times" => '"Times New Roman", Times, serif',
+    "courier" => '"Courier New", Courier, monospace'
+  }.freeze
+
   ##
   # Retrieve keys from settings, and allow accessing
   # as boolean with ? suffix
@@ -159,6 +171,22 @@ class UserPreference < ApplicationRecord
 
   THEMES.each do |theme_name|
     define_method("#{theme_name}_theme?") { theme == theme_name.to_s }
+  end
+
+  def hidden_home_blocks
+    super || []
+  end
+
+  def hidden_home_blocks=(value)
+    settings[:hidden_home_blocks] = Array(value).compact_blank.uniq
+  end
+
+  def interface_font=(value)
+    settings[:interface_font] = value.presence
+  end
+
+  def work_package_description_font=(value)
+    settings[:work_package_description_font] = value.presence
   end
 
   def light_high_contrast_theme?

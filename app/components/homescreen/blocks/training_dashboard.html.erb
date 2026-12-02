@@ -26,21 +26,33 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 See COPYRIGHT and LICENSE files for more details.
 
 ++#%>
-<%= render Grids::WidgetBoxComponent.new(key: "training-overview", title: t("home_dashboard.title"), full_width: true) do |widget| %>
-  <% widget.with_body do %>
-    <%= render(Primer::Beta::Text.new(tag: :p, color: :muted)) { t("home_dashboard.scope") } %>
-    <%= render(Primer::BaseComponent.new(tag: :dl, display: :flex, flex_wrap: :wrap, m: 0)) do %>
-      <% dashboard.metrics.each do |key, value| %>
-        <%= render(Primer::BaseComponent.new(tag: :div, classes: "col-6 col-md-3", p: 2, test_selector: "training-metric-#{key}")) do %>
-          <dt class="color-fg-muted"><%= t("home_dashboard.metrics.#{key}") %></dt>
-          <dd class="f2 text-bold m-0"><%= metric_value(key, value) %></dd>
+<% dashboard.status_tables.each.with_index(1) do |table, number| %>
+  <%= render Grids::WidgetBoxComponent.new(key: "training-status-table-#{number}", title: status_table_title(table)) do |widget| %>
+    <% widget.with_body do %>
+      <% if table.status_ids.empty? %>
+        <%= render(Primer::Beta::Text.new(color: :muted)) { t("home_dashboard.no_statuses") } %>
+      <% else %>
+        <%= render(Primer::BaseComponent.new(tag: :p, mb: 2)) do %>
+          <%= render(Primer::Beta::Link.new(href: status_order_path(number))) do %>
+            <%= t(oldest_status_first.include?(number) ? "home_dashboard.newest_status_first" : "home_dashboard.oldest_status_first") %>
+          <% end %>
         <% end %>
+        <%= render Homescreen::StatusTable::TableComponent.new(rows: table.work_packages, number:, title: status_table_title(table)) %>
       <% end %>
     <% end %>
-  <% end %>
-  <% widget.with_footer do %>
-    <%= render(Primer::Beta::Link.new(href: training_dashboard_settings_path)) do %>
-      <%= t("home_dashboard.configure_types") %>
+    <% if number == 1 || table.count.positive? %>
+      <% widget.with_footer do %>
+        <%= render(Primer::BaseComponent.new(tag: :div, display: :flex, flex_wrap: :wrap, justify_content: :space_between)) do %>
+          <% if number == 1 %>
+            <%= render(Primer::Beta::Link.new(href: training_dashboard_settings_path, mr: 2)) { t("home_dashboard.configure_types") } %>
+          <% end %>
+          <% if table.count.positive? %>
+            <%= render(Primer::Beta::Link.new(href: status_work_packages_path(table), font_weight: :bold)) do %>
+              <%= t("home_dashboard.view_all_work_packages", count: table.count) %>
+            <% end %>
+          <% end %>
+        <% end %>
+      <% end %>
     <% end %>
   <% end %>
 <% end %>

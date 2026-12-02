@@ -57,3 +57,10 @@ See COPYRIGHT and LICENSE files for more details.
     render(My::AlertsForm.new(form))
   end
 %>
+
+<%=
+  settings_primer_form_with(model: @user.pref, scope: :pref, url: { action: "update_settings" }, method: :patch, data: { turbo: false }) do |form|
+    # Without this, unchecking every box would submit nothing and keep the old selection.
+    safe_join([hidden_field_tag("pref[hidden_home_blocks][]", "", id: nil), render(My::HomeBlocksForm.new(form))])
+  end
+%>

@@ -44,6 +44,15 @@ See COPYRIGHT and LICENSE files for more details.
               Homescreen::TrainingDashboardQuery.available_types.map { |type| [type.name, type.id.to_s] }
             ) %>
       </div>
+      <p class="form--field-instructions"><%= t("home_dashboard.statuses_help") %></p>
+      <% Homescreen::TrainingDashboardQuery::STATUS_SETTINGS.each do |setting| %>
+        <div class="form--field">
+          <%= setting_multiselect(
+                setting,
+                Homescreen::TrainingDashboardQuery.available_statuses.map { |status| [status.name, status.id.to_s] }
+              ) %>
+        </div>
+      <% end %>
     </fieldset>
   </section>
   <%= styled_button_tag t(:button_save), class: "-primary -with-icon icon-checkmark" %>

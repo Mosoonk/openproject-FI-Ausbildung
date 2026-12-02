@@ -18,13 +18,25 @@ module Homescreen
       end
 
       def dashboard
-        @dashboard ||= TrainingDashboardQuery.new(user: current_user)
+        @dashboard ||= TrainingDashboardQuery.new(user: current_user, oldest_status_first:)
       end
 
-      def metric_value(key, value)
-        return "—" if value.nil?
+      def oldest_status_first
+        @oldest_status_first ||= [1, 2].select { |number| helpers.params["status_order_#{number}"] == "asc" }
+      end
 
-        key == :progress ? "#{value}%" : value
+      def status_order_path(number)
+        toggled = (oldest_status_first | [number]) - (oldest_status_first & [number])
+        helpers.home_path(toggled.to_h { |table| ["status_order_#{table}", "asc"] })
+      end
+
+      def status_table_title(table)
+        Status.where(id: table.status_ids).order(:position, :id).pluck(:name).join(", ").presence ||
+          I18n.t("home_dashboard.status_table")
+      end
+
+      def status_work_packages_path(table)
+        helpers.work_packages_path(query_props: dashboard.status_query_props(table.status_ids).to_json)
       end
 
       def deadline_label(participant)

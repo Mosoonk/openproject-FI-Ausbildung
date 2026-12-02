@@ -462,7 +462,23 @@ module ApplicationHelper
   end
 
   def initial_html_styles(main_menu_displayed, width)
-    "--main-menu-width: #{width}px" if main_menu_displayed && width
+    styles = user_font_styles
+    styles.unshift("--main-menu-width: #{width}px") if main_menu_displayed && width
+    styles.join("; ").presence
+  end
+
+  def user_font_styles
+    interface_font, description_font = UserPreference::FONTS.values_at(
+      User.current.pref.interface_font,
+      User.current.pref.work_package_description_font
+    )
+    styles = []
+    if interface_font
+      styles.push(*%w[--body-font-family --fontStack-system --fontStack-sansSerif --fontStack-sansSerifDisplay]
+        .map { |property| "#{property}: #{interface_font}" })
+    end
+    styles << "--wp-description-font-family: #{description_font}" if description_font
+    styles
   end
 
   def initial_menu_classes(side_displayed, show_decoration, width)

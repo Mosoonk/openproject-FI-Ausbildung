@@ -11,6 +11,13 @@ en:
     updated_by_user: "Updated by"
   activerecord:
     attributes:
+      user_preference:
+        header_home_blocks: "Home page"
+        hidden_home_blocks: "Hide these blocks on the home page"
+        button_update_home_blocks: "Update home page"
+        interface_font: "Interface font"
+        work_package_description_font: "Work package description font"
+        font_caption: "Used only if the font is installed on your device."
       work_package:
         daily_report_entries: "Daily Report entries"
       daily_report/work_package_entry:
@@ -35,15 +42,27 @@ en:
               stale: "was changed by someone else in the meantime. Please reload and try again."
   home_dashboard:
     title: "Training overview"
-    scope: "Work packages of the selected task types in active projects you can view. Average progress uses tasks with a recorded percentage."
     configure_types: "Configure task types"
     task_types_help: "Selected types count as tasks in all dashboard blocks. This shared setting can be changed by Ausbilder and administrators. Initially Aufgabe and Project are selected; newly created types are not selected automatically. Clear all checkboxes to count no work packages as tasks."
     invalid_types: "One or more selected types no longer exist. Please review the selection."
-    metrics:
-      tasks: "Tasks"
-      progress: "Average progress"
-      overdue: "Overdue"
-      due_soon: "Due within 7 days"
+    status_table: "Work packages by status"
+    newest_status_first: "Show newest status first"
+    oldest_status_first: "Show oldest status first"
+    no_statuses: "No statuses selected. Choose them under Configure task types."
+    statuses_help: "Each home page table shows work packages of the selected task types with the statuses chosen here."
+    invalid_statuses: "One or more selected statuses no longer exist. Please review the selection."
+    default_font: "Default"
+    view_all_work_packages:
+      one: "Open 1 work package"
+      other: "Open all %{count} work packages"
+    blocks:
+      welcome: "Welcome to OpenProject!"
+      favorite_projects: "Favorite projects"
+      new_features: "New features"
+      meetings: "My meetings"
+      news: "News"
+      community: "OpenProject community"
+      upsell: "Enterprise plans"
     deadlines: "Deadlines and warnings"
     no_deadlines: "No participants with overdue open tasks were found in this view."
     days_overdue:
@@ -60,3 +79,5 @@ en:
       one: "1 participant"
       other: "%{count} participants"
   setting_training_dashboard_task_type_ids: "Work Package Types considered as tasks"
+  setting_training_dashboard_first_table_status_ids: "Statuses in the first table"
+  setting_training_dashboard_second_table_status_ids: "Statuses in the second table"

@@ -1479,6 +1479,16 @@ module Settings
         default: -> { Type.where(name: %w[Aufgabe Project]).pluck(:id).map(&:to_s) },
         persist_on_first_read: true
       },
+      training_dashboard_first_table_status_ids: {
+        description: "Work package status IDs shown in the first training dashboard table.",
+        format: :array,
+        default: []
+      },
+      training_dashboard_second_table_status_ids: {
+        description: "Work package status IDs shown in the second training dashboard table.",
+        format: :array,
+        default: []
+      },
       work_package_import_max_rows: {
         description: "Maximum number of data rows accepted by the work package CSV import.",
         format: :integer,

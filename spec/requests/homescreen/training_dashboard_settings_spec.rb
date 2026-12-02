@@ -83,6 +83,30 @@ RSpec.describe "Training dashboard type settings", :skip_csrf, type: :rails_requ
       expect(Setting.training_dashboard_task_type_ids).to eq(previous_ids)
     end
 
+    it "saves the statuses of each table and rejects nonexistent ones" do
+      first, second = create_list(:status, 2)
+      save = ->(first_ids, second_ids) do
+        patch training_dashboard_settings_path,
+              params: { settings: { training_dashboard_task_type_ids: [task_type.id.to_s],
+                                    training_dashboard_first_table_status_ids: first_ids,
+                                    training_dashboard_second_table_status_ids: second_ids } }
+      end
+
+      save.call(["", first.id.to_s], ["", second.id.to_s])
+      Setting.clear_cache
+      expect(Setting.training_dashboard_first_table_status_ids).to eq([first.id.to_s])
+      expect(Setting.training_dashboard_second_table_status_ids).to eq([second.id.to_s])
+
+      save.call(["99999999"], [""])
+      expect(response).to have_http_status(:unprocessable_entity)
+      Setting.clear_cache
+      expect(Setting.training_dashboard_first_table_status_ids).to eq([first.id.to_s])
+
+      save.call([""], [""])
+      Setting.clear_cache
+      expect(Setting.training_dashboard_first_table_status_ids).to be_empty
+    end
+
     it "rejects malformed settings without clearing the selection" do
       previous_ids = Setting.training_dashboard_task_type_ids
       patch training_dashboard_settings_path,
